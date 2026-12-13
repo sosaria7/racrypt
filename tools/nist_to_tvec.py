@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-NIST 테스트 벡터를 바이너리 포맷으로 변환
+Convert NIST test vectors to binary format.
 
 Usage:
     python nist_to_tvec.py input.txt output.bin
@@ -25,15 +25,15 @@ ALGORITHMS = {'AES': 0, 'ARIA': 1, 'SEED': 2}
 MODES = {'ECB': 0, 'CBC': 1, 'CFB': 2, 'OFB': 3, 'CTR': 4, 'GCM': 5}
 
 def detect_mode_from_filename(filename):
-    """파일명에서 모드 감지"""
+    """Detect cipher mode from filename."""
     basename = os.path.basename(filename).lower()
     for mode in MODES.keys():
         if mode.lower() in basename:
             return mode
-    return 'GCM'  # 기본값
+    return 'GCM'  # Default
 
 def parse_nist_gcm(filename):
-    """NIST GCM 테스트 벡터 파일 파싱"""
+    """Parse NIST GCM test vector file."""
     vectors = []
     current_vector = {}
     
@@ -41,22 +41,22 @@ def parse_nist_gcm(filename):
         for line in f:
             line = line.strip()
             
-            # 주석 및 빈 줄 무시
+            # Ignore comments and empty lines
             if not line or line.startswith('#'):
                 continue
             
-            # 섹션 헤더 무시
+            # Ignore section headers
             if line.startswith('['):
                 continue
             
-            # Key-Value 파싱
+            # Parse key-value pairs
             if '=' in line:
                 key, value = line.split('=', 1)
                 key = key.strip()
                 value = value.strip()
                 
                 if key == 'Count':
-                    # 새 벡터 시작
+                    # Start a new vector
                     if current_vector and len(current_vector) > 1:
                         vectors.append(current_vector)
                     current_vector = {'count': int(value)}
@@ -73,14 +73,14 @@ def parse_nist_gcm(filename):
                 elif key == 'Tag':
                     current_vector['tag'] = value
         
-        # 마지막 벡터 추가
+        # Append the last vector
         if current_vector and len(current_vector) > 1:
             vectors.append(current_vector)
     
     return vectors
 
 def write_tvec(vectors, output_file, algorithm='AES', mode='GCM'):
-    """바이너리 포맷으로 작성"""
+    """Write test vectors in binary format."""
     alg_id = ALGORITHMS[algorithm]
     mode_id = MODES[mode]
     
@@ -93,7 +93,7 @@ def write_tvec(vectors, output_file, algorithm='AES', mode='GCM'):
         
         # Entries
         for v in vectors:
-            # Hex string을 bytes로 변환
+            # Convert hex strings to bytes
             key = bytes.fromhex(v.get('key', ''))
             iv = bytes.fromhex(v.get('iv', ''))
             plaintext = bytes.fromhex(v.get('plaintext', ''))
@@ -131,7 +131,7 @@ def main():
     input_file = sys.argv[1]
     output_file = sys.argv[2]
     
-    # 파일명에서 모드 자동 감지
+    # Auto-detect mode from filename
     mode = detect_mode_from_filename(input_file)
     
     print(f"Parsing {input_file}...")

@@ -89,7 +89,13 @@ add_executable(racrypt_test src/test/bnprint.c src/test/test.c src/test/test_vec
 #target_link_libraries(racrypt_test PUBLIC racrypt)
 target_link_libraries(racrypt_test PRIVATE racrypt)
 target_include_directories(racrypt_test PRIVATE "${CMAKE_SOURCE_DIR}/src/include")
+target_compile_definitions(racrypt_test PRIVATE
+    RACRYPT_TEST_VECTOR_DIR="${CMAKE_BINARY_DIR}/tests"
+)
 add_dependencies(racrypt_test racrypt)
+
+enable_testing()
+add_test(NAME racrypt_test COMMAND racrypt_test)
 
 # Test vector conversion (optional, requires Python)
 find_package(Python3 COMPONENTS Interpreter)

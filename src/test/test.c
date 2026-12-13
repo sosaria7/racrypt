@@ -23,6 +23,41 @@
 #include "bnprint.h"
 #include "test_vector.h"
 
+#ifndef RACRYPT_TEST_VECTOR_DIR
+#define RACRYPT_TEST_VECTOR_DIR "build/tests"
+#endif
+
+static const char *g_test_vector_dir = NULL;
+
+static int load_test_vectors(const char *filename, TestVector *vectors, int max_count, int *count)
+{
+	char path[1024];
+	const char *dir = g_test_vector_dir;
+	size_t dir_len;
+	int written;
+	int result;
+
+	if (dir == NULL || dir[0] == '\0') {
+		dir = RACRYPT_TEST_VECTOR_DIR;
+	}
+
+	dir_len = strlen(dir);
+	while (dir_len > 0 && (dir[dir_len - 1] == '/' || dir[dir_len - 1] == '\\')) {
+		dir_len--;
+	}
+
+	written = snprintf(path, sizeof(path), "%.*s/%s", (int)dir_len, dir, filename);
+	if (written < 0 || (size_t)written >= sizeof(path)) {
+		return -1;
+	}
+
+	result = TvecLoad(path, vectors, max_count, count);
+	if (result != 0) {
+		printf("Test vector path: %s\n", path);
+	}
+	return result;
+}
+
 static void printHex( char* prefix, uint8_t* data, int len );
 //static void printHexData( char* prefix, uint8_t* data, int len );
 
@@ -3622,7 +3657,7 @@ static int test_gcm_extended(void)
 	printf("GCM Extended Tests (from binary test vectors)\n");
 	
 	/* Load test vectors */
-	result = TvecLoad("build/tests/gcm_vectors.bin", vectors, 100, &count);
+	result = load_test_vectors("gcm_vectors.bin", vectors, 100, &count);
 	if (result != 0) {
 		printf("Test vector file not found or invalid (error %d)\n", result);
 		printf("Skipping extended GCM tests (this is not a failure)\n");
@@ -3772,7 +3807,7 @@ static int test_ecb_extended(void)
 	printf("ECB Extended Tests (from binary test vectors)\n");
 	
 	/* Load test vectors */
-	result = TvecLoad("build/tests/ecb_vectors.bin", vectors, 100, &count);
+	result = load_test_vectors("ecb_vectors.bin", vectors, 100, &count);
 	if (result != 0) {
 		printf("Test vector file not found or invalid (error %d)\n", result);
 		printf("Skipping extended ECB tests (this is not a failure)\n");
@@ -3874,7 +3909,7 @@ static int test_cbc_extended(void)
 	printf("CBC Extended Tests (from binary test vectors)\n");
 	
 	/* Load test vectors */
-	result = TvecLoad("build/tests/cbc_vectors.bin", vectors, 100, &count);
+	result = load_test_vectors("cbc_vectors.bin", vectors, 100, &count);
 	if (result != 0) {
 		printf("Test vector file not found or invalid (error %d)\n", result);
 		printf("Skipping extended CBC tests (this is not a failure)\n");
@@ -3981,7 +4016,7 @@ static int test_ctr_extended(void)
 	printf("CTR Extended Tests (from binary test vectors)\n");
 	
 	/* Load test vectors */
-	result = TvecLoad("build/tests/ctr_vectors.bin", vectors, 100, &count);
+	result = load_test_vectors("ctr_vectors.bin", vectors, 100, &count);
 	if (result != 0) {
 		printf("Test vector file not found or invalid (error %d)\n", result);
 		printf("Skipping extended CTR tests (this is not a failure)\n");
@@ -4088,7 +4123,7 @@ static int test_cfb_extended(void)
 	printf("CFB Extended Tests (from binary test vectors)\n");
 	
 	/* Load test vectors */
-	result = TvecLoad("build/tests/cfb_vectors.bin", vectors, 100, &count);
+	result = load_test_vectors("cfb_vectors.bin", vectors, 100, &count);
 	if (result != 0) {
 		printf("Test vector file not found or invalid (error %d)\n", result);
 		printf("Skipping extended CFB tests (this is not a failure)\n");
@@ -4195,7 +4230,7 @@ static int test_ofb_extended(void)
 	printf("OFB Extended Tests (from binary test vectors)\n");
 	
 	/* Load test vectors */
-	result = TvecLoad("build/tests/ofb_vectors.bin", vectors, 100, &count);
+	result = load_test_vectors("ofb_vectors.bin", vectors, 100, &count);
 	if (result != 0) {
 		printf("Test vector file not found or invalid (error %d)\n", result);
 		printf("Skipping extended OFB tests (this is not a failure)\n");
@@ -4295,7 +4330,6 @@ struct StTest {
 
 static struct StTest test_list[] =
 {
-
 	TEST_FUNC(test1),
 	TEST_FUNC(test1_1),
 	TEST_FUNC(test2),
@@ -4324,10 +4358,38 @@ static struct StTest test_list[] =
 
 #define TEST_LIST_COUNT		(int)(sizeof(test_list)/sizeof(test_list[0]))
 
-int main(void)
+static void print_usage(const char *prog_name)
 {
-	int result;
+	printf("Usage: %s [--vector-dir <path>]\n", prog_name);
+	printf("  --vector-dir <path>  Directory containing binary test vector files\n");
+	printf("                       (overrides build default: %s)\n", RACRYPT_TEST_VECTOR_DIR);
+}
+
+int main(int argc, char *argv[])
+{
+	int result = RA_ERR_SUCCESS;
 	int i;
+
+	for (i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--vector-dir") == 0) {
+			if (i + 1 >= argc) {
+				fprintf(stderr, "Error: --vector-dir requires a path argument\n");
+				print_usage(argv[0]);
+				return 1;
+			}
+			g_test_vector_dir = argv[++i];
+		} else if (strncmp(argv[i], "--vector-dir=", 13) == 0) {
+			g_test_vector_dir = argv[i] + 13;
+		} else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+			print_usage(argv[0]);
+			return 0;
+		} else {
+			fprintf(stderr, "Unknown option: %s\n", argv[i]);
+			print_usage(argv[0]);
+			return 1;
+		}
+	}
+
 	srand((unsigned)time(0));
 
 	for (i = 0; i < TEST_LIST_COUNT; i++) {
@@ -4347,7 +4409,7 @@ int main(void)
 
 _EXIT:
 
-	return 0;
+	return (result == RA_ERR_SUCCESS) ? 0 : 1;
 }
 
 
