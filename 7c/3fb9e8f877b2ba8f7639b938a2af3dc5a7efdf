@@ -1,0 +1,20 @@
+tools/nist_to_tvec.py
+  h_d3ae563861286b 3,28,33,36,44,48,52,59,76,83,96,134
+src/test/test.c
+  h_d3ae563861286b 26-60,3660,3810,3912,4019,4126,4233,4361,4363-4370,4372-4392,4412
+CMakePresets.json
+  h_d3ae563861286b 1-53
+CMakeLists.txt
+  h_d3ae563861286b 92-94,97-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7c3fb9e8f877b2ba8f7639b938a2af3dc5a7efdf",
+  "prompts": {},
+  "humans": {
+    "h_d3ae563861286b": {
+      "author": "sosaria7 <sosaria7@gmail.com>"
+    }
+  }
+}
